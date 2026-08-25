@@ -1,4 +1,7 @@
-.PHONY: up down restart logs migrate shell-api shell-db ps build
+.PHONY: up down restart build migrate logs shell-api shell-db ps clean \
+        service-start service-stop service-restart
+
+# --- Full stack commands ---
 
 # Start all services in background
 up:
@@ -16,20 +19,21 @@ build:
 restart:
 	docker compose restart
 
-# Run Alembic migrations manually (also runs automatically on startup)
-migrate:
-	docker compose exec control-plane uv run alembic upgrade head
-
 # Tail logs from all services
 logs:
 	docker compose logs -f
 
-# Tail logs from one service: make logs-api or make logs-db
-logs-api:
-	docker compose logs -f control-plane
+# Show running containers and their status
+ps:
+	docker compose ps
 
-logs-db:
-	docker compose logs -f postgres
+# Wipe everything including the postgres volume (fresh start)
+clean:
+	docker compose down -v
+
+# Run Alembic migrations manually (also runs automatically on startup)
+migrate:
+	docker compose exec control-plane uv run alembic upgrade head
 
 # Open shell inside the API container
 shell-api:
@@ -39,10 +43,19 @@ shell-api:
 shell-db:
 	docker compose exec postgres psql -U $${POSTGRES_USER} -d $${POSTGRES_DB}
 
-# Show running containers and their status
-ps:
-	docker compose ps
 
-# Wipe everything including the postgres volume (fresh start)
-clean:
-	docker compose down -v
+# --- Per-service commands ---
+# Usage:
+#   make service-start              → start all services
+#   make service-start s=postgres   → start only postgres
+#   make service-stop s=control-plane → stop only control-plane
+#   make service-restart s=control-plane → restart only control-plane
+
+service-start:
+	docker compose up -d $(s)
+
+service-stop:
+	docker compose stop $(s)
+
+service-restart:
+	docker compose restart $(s)
