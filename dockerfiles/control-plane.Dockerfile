@@ -5,9 +5,14 @@ WORKDIR /app
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
-# Install dependencies from the control-plane pyproject.toml
-# Volume mount will overlay /app with live code — deps are pre-installed in image
-COPY ../sdlc-control-plane/pyproject.toml ../sdlc-control-plane/uv.lock* ./
+# Install dependencies from the control-plane pyproject.toml.
+# Build context is set to ../sdlc-control-plane in docker-compose.yml,
+# so paths here are relative to that directory.
+COPY pyproject.toml uv.lock* ./
+
+# git is required to install sdlc-shared from GitHub — not in slim image by default
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+
 RUN uv sync --frozen --no-dev
 
 # Run migrations then start FastAPI with hot reload.
