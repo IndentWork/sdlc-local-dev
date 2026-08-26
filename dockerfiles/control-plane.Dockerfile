@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11
 
 WORKDIR /app
 
@@ -10,9 +10,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 # so paths here are relative to that directory.
 COPY pyproject.toml uv.lock* ./
 
-# git is required to install sdlc-shared from GitHub — not in slim image by default
-RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
-
+# python:3.11 includes git for sdlc-shared install
 RUN uv sync --frozen --no-dev
 
 # Run migrations then start FastAPI with hot reload.
